@@ -112,19 +112,15 @@
   @keyframes marq { to { transform: translateX(-50%); } }
   .paused .marquee { animation-play-state: paused !important; }
 
-  /* ---------- Carte finale ---------- */
-  .card { border-radius: 5cqw; padding: 6cqw; background: var(--card-bg, var(--violet)); color: var(--card-fg, #fff); display: grid; gap: 5cqw; }
-  .card .head { display: flex; justify-content: space-between; align-items: center; font-weight: 900; font-size: 4.4cqw; letter-spacing: -.03em; }
-  .card .gridc { display: grid; grid-template-columns: 1fr 1fr; gap: 4cqw; }
-  .card h4 { font-size: 3.2cqw; font-weight: 700; opacity: .75; margin-bottom: 1.6cqw; }
-  .card ol { list-style: none; display: grid; gap: .8cqw; font-weight: 800; font-size: 4cqw; letter-spacing: -.02em; }
-  .card ol li { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .card ol li b { opacity: .6; margin-right: 1.4cqw; }
-  .card .stat { font-size: 9.5cqw; font-weight: 900; letter-spacing: -.05em; line-height: 1; }
-  .actions { display: flex; gap: 3cqw; margin-top: 5cqw; }
-  .btn { flex: 1; border: 0; border-radius: 99px; padding: 4cqw; font: inherit; font-weight: 800; font-size: 4.2cqw; cursor: pointer; background: #fff; color: var(--ink); }
+  /* ---------- Synthèse finale ---------- */
+  .recap img { display: block; height: 62cqh; aspect-ratio: 9 / 16; margin: 0 auto; border-radius: 3cqw; box-shadow: 0 2cqw 8cqw rgba(0,0,0,.6), 0 0 0 1px rgba(255,255,255,.12); background: #1a1a1d; -webkit-user-drag: none; }
+  #toast { position: absolute; left: 50%; bottom: 4cqw; transform: translate(-50%, 4cqw); padding: 2.4cqw 4.4cqw; border-radius: 99px; background: var(--lime); color: var(--ink); font-weight: 800; font-size: 3.6cqw; opacity: 0; transition: .3s; z-index: 30; white-space: nowrap; }
+  #toast.on { opacity: 1; transform: translate(-50%, 0); }
+  .actions { display: flex; gap: 2.4cqw; margin-top: 4cqw; }
+  .btn { flex: 1; border: 0; border-radius: 99px; padding: 3.4cqw 2cqw; white-space: nowrap; font: inherit; font-weight: 800; font-size: 4.2cqw; cursor: pointer; background: #fff; color: var(--ink); }
   .btn.alt { background: transparent; color: #fff; box-shadow: inset 0 0 0 2px rgba(255,255,255,.6); }
   .btn:active { transform: scale(.96); }
+  .btn.icon { flex: 0 0 auto; padding-inline: 4cqw; }
 
   .hint { position: absolute; bottom: 5cqw; left: 0; right: 0; text-align: center; font-size: 3.4cqw; font-weight: 700; opacity: .65; z-index: 3; }
   .slide.active .hint { animation: blink 1.6s ease-in-out infinite; }
@@ -144,7 +140,7 @@
 </div>
 
 <script>
-const DATA = {"year":2026,"author":"Dev Démo","generatedAt":"2026-12-08T13:44:28.570Z","totals":{"commits":783,"add":58196,"del":19813,"activeDays":245,"reposScanned":23,"reposActive":6},"perDay":[5,1,8,0,2,0,0,0,5,0,3,0,0,1,8,9,0,1,1,0,1,0,2,8,0,6,4,3,0,1,1,0,5,0,9,4,1,0,7,6,1,1,2,3,0,0,5,0,1,2,8,6,1,5,4,2,6,1,0,0,1,0,2,0,0,0,0,1,0,4,0,0,0,5,0,1,3,1,4,0,1,1,3,2,3,3,0,0,1,1,1,2,4,0,0,0,3,7,2,2,1,0,2,4,2,3,9,0,0,3,1,4,8,9,2,0,1,3,3,2,0,0,0,2,1,1,4,5,6,2,3,2,3,0,4,3,8,1,0,0,0,4,1,1,9,3,5,2,3,0,0,0,1,2,4,2,4,5,1,0,7,1,2,2,6,6,3,1,2,2,7,3,3,2,2,3,1,0,0,3,3,3,0,5,0,1,1,1,7,3,2,5,0,3,3,1,5,0,0,7,0,1,0,0,3,1,0,0,0,3,7,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,0,0,0,0,1,4,5,0,0,7,0,1,6,0,2,6,1,1,2,6,1,4,0,0,4,0,1,5,0,1,0,0,7,3,1,1,4,8,1,3,4,1,0,2,1,2,5,2,1,4,0,0,6,2,7,1,0,0,3,7,1,0,0,0,2,9,0,3,0,0,0,0,1,1,3,3,1,0,6,3,6,0,4,4,1,2,9,3,4,2,2,2,3,0,3,2,1,7,0,1,6,0,1,2,0,0,6,1,2,1,1,1,1,3,7,0,0,2,0,1,0,3,0,2,5,1,1,3,8,0,1,0,6,0,1,3,5,1,5],"hours":[66,56,58,0,0,0,0,0,0,37,40,45,31,42,48,46,57,44,47,50,0,0,59,57],"weekdays":[142,86,121,137,134,72,91],"months":[70,80,37,78,73,78,62,35,68,57,81,64],"repos":[{"name":"moi/side-project","commits":282,"add":20358,"del":7449},{"name":"boite/api-backend","commits":208,"add":15650,"del":5163},{"name":"boite/dashboard","commits":95,"add":6164,"del":1999},{"name":"moi/dotfiles","commits":91,"add":6537,"del":1971},{"name":"moi/jeu-du-dimanche","commits":63,"add":4885,"del":1581}],"langs":[{"name":"TypeScript","pct":43.6},{"name":"Go","pct":22.7},{"name":"Rust","pct":7.3},{"name":"CSS","pct":6.7},{"name":"Svelte","pct":6.3}],"streak":{"days":17,"end":{"m":6,"d":26},"start":{"m":6,"d":10}},"busiest":{"m":1,"d":16,"count":9},"latest":{"h":2,"mi":59,"m":2,"d":11,"subject":"feat: add dark mode","repo":"moi/side-project"},"first":{"m":1,"d":1,"h":9,"mi":11,"subject":"feat: add dark mode"},"words":[{"w":"deps","n":60},{"w":"cleanup","n":60},{"w":"login","n":58},{"w":"redirect","n":58},{"w":"dark","n":55},{"w":"mode","n":55}],"types":[{"t":"feat","n":175},{"t":"fix","n":153},{"t":"chore","n":60},{"t":"perf","n":48}],"fixCount":205,"archetype":"owl","ratios":{"night":0.3780332056194125,"morning":0.04725415070242656,"weekend":0.2081736909323116,"fix":0.26181353767560667,"refactor":0.34045295209292736,"polyglot":6,"streak":17}};
+const DATA = {"year":2026,"author":"Dev Démo","generatedAt":"2026-12-08T13:47:21.405Z","totals":{"commits":783,"add":58196,"del":19813,"activeDays":245,"reposScanned":23,"reposActive":6},"perDay":[5,1,8,0,2,0,0,0,5,0,3,0,0,1,8,9,0,1,1,0,1,0,2,8,0,6,4,3,0,1,1,0,5,0,9,4,1,0,7,6,1,1,2,3,0,0,5,0,1,2,8,6,1,5,4,2,6,1,0,0,1,0,2,0,0,0,0,1,0,4,0,0,0,5,0,1,3,1,4,0,1,1,3,2,3,3,0,0,1,1,1,2,4,0,0,0,3,7,2,2,1,0,2,4,2,3,9,0,0,3,1,4,8,9,2,0,1,3,3,2,0,0,0,2,1,1,4,5,6,2,3,2,3,0,4,3,8,1,0,0,0,4,1,1,9,3,5,2,3,0,0,0,1,2,4,2,4,5,1,0,7,1,2,2,6,6,3,1,2,2,7,3,3,2,2,3,1,0,0,3,3,3,0,5,0,1,1,1,7,3,2,5,0,3,3,1,5,0,0,7,0,1,0,0,3,1,0,0,0,3,7,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,0,0,0,0,1,4,5,0,0,7,0,1,6,0,2,6,1,1,2,6,1,4,0,0,4,0,1,5,0,1,0,0,7,3,1,1,4,8,1,3,4,1,0,2,1,2,5,2,1,4,0,0,6,2,7,1,0,0,3,7,1,0,0,0,2,9,0,3,0,0,0,0,1,1,3,3,1,0,6,3,6,0,4,4,1,2,9,3,4,2,2,2,3,0,3,2,1,7,0,1,6,0,1,2,0,0,6,1,2,1,1,1,1,3,7,0,0,2,0,1,0,3,0,2,5,1,1,3,8,0,1,0,6,0,1,3,5,1,5],"hours":[66,56,58,0,0,0,0,0,0,37,40,45,31,42,48,46,57,44,47,50,0,0,59,57],"weekdays":[142,86,121,137,134,72,91],"months":[70,80,37,78,73,78,62,35,68,57,81,64],"repos":[{"name":"moi/side-project","commits":282,"add":20358,"del":7449},{"name":"boite/api-backend","commits":208,"add":15650,"del":5163},{"name":"boite/dashboard","commits":95,"add":6164,"del":1999},{"name":"moi/dotfiles","commits":91,"add":6537,"del":1971},{"name":"moi/jeu-du-dimanche","commits":63,"add":4885,"del":1581}],"langs":[{"name":"TypeScript","pct":43.6},{"name":"Go","pct":22.7},{"name":"Rust","pct":7.3},{"name":"CSS","pct":6.7},{"name":"Svelte","pct":6.3}],"streak":{"days":17,"end":{"m":6,"d":26},"start":{"m":6,"d":10}},"busiest":{"m":1,"d":16,"count":9},"latest":{"h":2,"mi":59,"m":2,"d":11,"subject":"feat: add dark mode","repo":"moi/side-project"},"first":{"m":1,"d":1,"h":9,"mi":11,"subject":"feat: add dark mode"},"words":[{"w":"deps","n":60},{"w":"cleanup","n":60},{"w":"login","n":58},{"w":"redirect","n":58},{"w":"dark","n":55},{"w":"mode","n":55}],"types":[{"t":"feat","n":175},{"t":"fix","n":153},{"t":"chore","n":60},{"t":"perf","n":48}],"fixCount":205,"archetype":"owl","ratios":{"night":0.3780332056194125,"morning":0.04725415070242656,"weekend":0.2081736909323116,"fix":0.26181353767560667,"refactor":0.34045295209292736,"polyglot":6,"streak":17}};
 
 (function () {
   'use strict';
@@ -384,28 +380,18 @@ const DATA = {"year":2026,"author":"Dev Démo","generatedAt":"2026-12-08T13:44:2
       <p class="sub in" style="--d:1">${aDesc}</p>`,
   });
 
-  // 12. Résumé partageable
-  const topLang = D.langs[0] ? D.langs[0].name : '—';
+  // 12. Synthèse partageable
   add({
-    bg: 'var(--ink)', fg: '#fff', dur: 0,
+    bg: 'var(--ink)', fg: '#fff', dur: 0, onEnter: () => showRecap(),
     html: `
-      <div class="card in" style="--d:.1">
-        <div class="head"><span>Git Wrapped ${D.year}</span><span style="color:var(--lime)">●</span></div>
-        <div class="gridc">
-          <div><h4>Top projets</h4><ol>${D.repos.slice(0, 5).map((r, i) => `<li><b>${i + 1}</b>${esc(r.name.split('/').pop())}</li>`).join('')}</ol></div>
-          <div><h4>Top langages</h4><ol>${D.langs.slice(0, 5).map((l, i) => `<li><b>${i + 1}</b>${esc(l.name)}</li>`).join('')}</ol></div>
-        </div>
-        <div class="gridc">
-          <div><h4>Commits</h4><div class="stat">${fmt(T.commits)}</div></div>
-          <div><h4>Plus longue série</h4><div class="stat">${fmt(D.streak.days)} j</div></div>
-        </div>
-        <div><h4>Mode</h4><div class="stat" style="font-size:8cqw">${aTitle}</div></div>
+      <div class="kicker in" style="--d:.05;color:var(--lime);text-align:center;margin-bottom:3cqw">Ta synthèse ${D.year}</div>
+      <div class="recap in" style="--d:.15"><img id="recap" alt="Synthèse de ton année Git Wrapped"></div>
+      <div class="actions in" style="--d:.35">
+        <button class="btn" id="share">Télécharger</button>
+        <button class="btn alt" id="copy" hidden>Copier</button>
+        <button class="btn alt icon" id="replay" aria-label="Revoir">↺</button>
       </div>
-      <div class="actions in" style="--d:.4">
-        <button class="btn" id="dl">Télécharger l'image</button>
-        <button class="btn alt" id="replay">Revoir</button>
-      </div>
-      <p class="small in" style="--d:.6;margin-top:4cqw;text-align:center;color:#fff">Généré en local. Aucun compte, aucun serveur.</p>`,
+      <div id="toast"></div>`,
   });
 
   // ------------------------------------------------------------------ moteur
@@ -450,6 +436,7 @@ const DATA = {"year":2026,"author":"Dev Démo","generatedAt":"2026-12-08T13:44:2
       el.querySelectorAll('[data-w]').forEach((b) => (b.style.width = b.dataset.w + '%'));
     }, 500);
     animateCounters(el);
+    if (slides[i].onEnter) slides[i].onEnter();
     fills.forEach((f, k) => (f.style.width = k < i ? '100%' : '0'));
   }
 
@@ -493,62 +480,171 @@ const DATA = {"year":2026,"author":"Dev Démo","generatedAt":"2026-12-08T13:44:2
   });
   document.getElementById('pause').addEventListener('click', () => setPaused(!paused));
   document.getElementById('replay').addEventListener('click', () => { setPaused(false); go(0); });
-  document.getElementById('dl').addEventListener('click', download);
 
-  // ------------------------------------------------------------------ export PNG (dessiné à la main, sans librairie)
-  function download() {
-    const W = 1080, H = 1920, c = document.createElement('canvas');
+  // ------------------------------------------------------------------ synthèse en image (canvas, sans librairie)
+  function drawRecap() {
+    const W = 1080, H = 1920, M = 60, G = 20, CW = W - 2 * M, HALF = (CW - G) / 2, THIRD = (CW - 2 * G) / 3, P = 30;
+    const c = document.createElement('canvas');
     c.width = W; c.height = H;
     const x = c.getContext('2d');
-    const F = getComputedStyle(document.body).fontFamily;
-    const font = (w, s) => (x.font = `${w} ${s}px ${F}`);
-    const shrink = (w, size, t, max) => { font(w, size); while (x.measureText(t).width > max && size > 30) font(w, (size -= 4)); return t; };
-    const fit = (t, max) => { let s = t; while (x.measureText(s).width > max && s.length > 1) s = s.slice(0, -2) + '…'; return s; };
+    const FF = getComputedStyle(document.body).fontFamily;
+    const MONO = 'ui-monospace, "SF Mono", Menlo, Consolas, monospace';
+    const col = (v) => (v.startsWith('var(') ? getComputedStyle(document.documentElement).getPropertyValue(v.slice(4, -1)).trim() : v);
+    const C = { ink: '#0b0b0c', lime: col('var(--lime)'), violet: col('var(--violet)'), pink: col('var(--pink)'), orange: col('var(--orange)'), navy: col('var(--navy)'), cyan: col('var(--cyan)'), yellow: col('var(--yellow)'), cream: col('var(--cream)'), gh: '#0d1117', green: '#39d353', panel: '#1b1b1f' };
+    const font = (w, s, f = FF) => (x.font = `${w} ${s}px ${f}`);
+    const fit = (w, size, t, max, f) => { font(w, size, f); while (x.measureText(t).width > max && size > 16) font(w, (size -= 2), f); return t; };
+    const ell = (t, max) => { let s = t; while (x.measureText(s).width > max && s.length > 1) s = s.slice(0, -2) + '…'; return s; };
+    const box = (bx, by, bw, bh, fill) => { x.fillStyle = fill; x.beginPath(); x.roundRect ? x.roundRect(bx, by, bw, bh, 30) : x.rect(bx, by, bw, bh); x.fill(); };
+    const text = (t, tx, ty, fill, alpha = 1, align = 'left') => { x.globalAlpha = alpha; x.fillStyle = fill; x.textAlign = align; x.fillText(t, tx, ty); x.globalAlpha = 1; x.textAlign = 'left'; };
+    const label = (t, lx, ly, fill) => { font(800, 24); if ('letterSpacing' in x) x.letterSpacing = '2px'; text(t.toUpperCase(), lx, ly, fill, .72); if ('letterSpacing' in x) x.letterSpacing = '0px'; };
+    const tile = (bx, by, bw, bh, bg, fg, title) => { box(bx, by, bw, bh, bg); label(title, bx + P, by + 50, fg); };
 
-    x.fillStyle = '#4b23d6'; x.fillRect(0, 0, W, H);
-    // décor
-    x.fillStyle = '#ff4f9a'; x.beginPath(); x.arc(W - 60, 260, 300, 0, Math.PI * 2); x.fill();
-    x.fillStyle = '#ffe14d'; x.beginPath();
-    for (let i = 0; i < 16; i++) { const r = i % 2 ? 40 : 90, a = (Math.PI * i) / 8; x.lineTo(W - 120 + r * Math.sin(a), H - 120 - r * Math.cos(a)); }
-    x.fill();
+    x.fillStyle = C.ink; x.fillRect(0, 0, W, H);
 
-    x.fillStyle = '#fff'; x.textBaseline = 'alphabetic';
-    font(800, 44); x.fillText(`Git Wrapped ${D.year}`, 80, 150);
-    font(900, 150); x.fillStyle = '#c6f432'; x.fillText(fmt(T.commits), 80, 380);
-    font(800, 52); x.fillStyle = '#fff'; x.fillText('commits cette année', 80, 450);
+    // En-tête
+    font(900, 64); text('GIT WRAPPED', M, 120, '#fff');
+    text(String(D.year), W - M, 120, C.lime, 1, 'right');
+    font(600, 28); text(ell(D.author || '', CW), M, 165, '#fff', .6);
 
-    const col = (title, items, x0) => {
-      font(700, 38); x.globalAlpha = .75; x.fillText(title, x0, 620); x.globalAlpha = 1;
-      items.slice(0, 5).forEach((t, i) => {
-        font(900, 48); x.globalAlpha = .6; x.fillText(String(i + 1), x0, 700 + i * 72); x.globalAlpha = 1;
-        font(800, 48); x.fillText(fit(t, 400), x0 + 50, 700 + i * 72);
-      });
-    };
-    col('Top projets', D.repos.map((r) => r.name.split('/').pop()), 80);
-    col('Top langages', D.langs.map((l) => l.name), 560);
+    // Mode
+    let y = 195;
+    box(M, y, CW, 250, col(aBg));
+    label('Mode de dev', M + P, y + 55, col(aFg));
+    fit(900, 120, aTitle, CW - 2 * P); text(aTitle, M + P, y + 168, col(aFg));
+    font(700, 28, MONO); text(`--mode=${aSlug}`, M + P, y + 218, col(aFg), .8);
 
-    const stat = (label, value, x0, y0) => {
-      font(700, 38); x.globalAlpha = .75; x.fillText(label, x0, y0); x.globalAlpha = 1;
-      x.fillText(shrink(900, 96, value, 440), x0, y0 + 100);
-    };
-    stat('Jours actifs', fmt(T.activeDays), 80, 1150);
-    stat('Plus longue série', `${D.streak.days} j`, 560, 1150);
-    stat('Lignes ajoutées', '+' + fmt(T.add), 80, 1360);
-    stat('Langage n°1', topLang, 560, 1360);
+    // Commits / lignes
+    y = 465;
+    tile(M, y, HALF, 230, C.violet, '#fff', 'Commits');
+    fit(900, 120, fmt(T.commits), HALF - 2 * P); text(fmt(T.commits), M + P, y + 165, C.lime);
+    font(600, 26); text(`${fmt(T.reposActive)} projets · ${perActive.toFixed(1).replace('.', ',')} / jour actif`, M + P, y + 205, '#fff', .85);
+    const x2 = M + HALF + G;
+    tile(x2, y, HALF, 230, C.pink, C.ink, 'Lignes de code');
+    fit(900, 84, '+' + fmt(T.add), HALF - 2 * P); text('+' + fmt(T.add), x2 + P, y + 135, C.ink);
+    fit(900, 54, '−' + fmt(T.del), HALF - 2 * P); text('−' + fmt(T.del), x2 + P, y + 200, C.ink, .65);
 
-    font(700, 38); x.globalAlpha = .75; x.fillText('Mode', 80, 1570); x.globalAlpha = 1;
-    x.fillStyle = '#c6f432'; x.fillText(shrink(900, 96, aTitle, 820), 80, 1675); x.fillStyle = '#fff';
+    // Série / jours actifs / heure de pointe
+    y = 715;
+    const tx = (i) => M + i * (THIRD + G);
+    tile(tx(0), y, THIRD, 220, C.yellow, C.ink, 'Série record');
+    font(900, 92); text(`${D.streak.days} j`, tx(0) + P, y + 150, C.ink);
+    if (D.streak.start) { font(600, 24); text(`${D.streak.start.d}/${D.streak.start.m} → ${D.streak.end.d}/${D.streak.end.m}`, tx(0) + P, y + 192, C.ink, .75); }
+    tile(tx(1), y, THIRD, 220, C.cyan, C.ink, 'Jours actifs');
+    font(900, 92); text(fmt(T.activeDays), tx(1) + P, y + 150, C.ink);
+    font(600, 24); text(`sur ${D.perDay.length}`, tx(1) + P, y + 192, C.ink, .75);
+    tile(tx(2), y, THIRD, 220, C.navy, C.yellow, 'Heure de pointe');
+    font(900, 64); text(`${peakH} h`, tx(2) + P, y + 120, C.yellow);
+    const bw = (THIRD - 2 * P) / 24;
+    D.hours.forEach((n, i) => {
+      const h = Math.max(3, (n / maxH) * 56);
+      x.globalAlpha = i === peakH ? 1 : .35; x.fillStyle = C.yellow;
+      x.fillRect(tx(2) + P + i * bw, y + 196 - h, bw - 2, h);
+    });
+    x.globalAlpha = 1;
 
-    font(700, 30); x.globalAlpha = .7; x.fillText('Généré en local · aucun compte, aucun serveur', 80, H - 60); x.globalAlpha = 1;
+    // Top projets / langages
+    y = 955;
+    tile(M, y, HALF, 400, C.panel, '#fff', 'Top projets');
+    D.repos.slice(0, 5).forEach((r, i) => {
+      const ry = y + 110 + i * 62;
+      font(900, 34); text(String(i + 1), M + P, ry, C.lime);
+      font(700, 24); const cnt = fmt(r.commits); const cw = x.measureText(cnt).width;
+      text(cnt, M + HALF - P, ry, '#fff', .55, 'right');
+      font(800, 34); text(ell(r.name.split('/').pop(), HALF - 2 * P - 50 - cw - 16), M + P + 46, ry, '#fff');
+    });
+    tile(x2, y, HALF, 400, C.orange, C.ink, 'Top langages');
+    const lmax = D.langs.length ? D.langs[0].pct : 1;
+    D.langs.slice(0, 5).forEach((l, i) => {
+      const ly = y + 105 + i * 62;
+      font(800, 30); text(ell(l.name, HALF - 2 * P - 110), x2 + P, ly, C.ink);
+      font(700, 24); text(`${String(l.pct).replace('.', ',')} %`, x2 + HALF - P, ly, C.ink, .8, 'right');
+      x.fillStyle = 'rgba(0,0,0,.15)'; x.fillRect(x2 + P, ly + 14, HALF - 2 * P, 9);
+      x.fillStyle = C.ink; x.fillRect(x2 + P, ly + 14, (HALF - 2 * P) * (l.pct / lmax), 9);
+    });
+    if (!D.langs.length) { font(700, 28); text('—', x2 + P, y + 110, C.ink); }
 
-    c.toBlob((b) => {
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(b);
-      a.download = `gitwrapped-${D.year}.png`;
-      a.click();
-      setTimeout(() => URL.revokeObjectURL(a.href), 2000);
-    }, 'image/png');
+    // Calendrier
+    y = 1375;
+    tile(M, y, CW, 255, C.gh, C.green, 'Ton année, jour par jour');
+    const step = (CW - 2 * P) / 53, cell = step - 3;
+    const LV = { '': 'rgba(255,255,255,.08)', l1: '#0e4429', l2: '#006d32', l3: '#26a641', l4: '#39d353' };
+    D.perDay.forEach((n, i) => {
+      const k = jan1 + i;
+      x.fillStyle = LV[lvl(n)];
+      x.fillRect(M + P + Math.floor(k / 7) * step, y + 72 + (k % 7) * step, cell, cell);
+    });
+    font(700, 20);
+    for (let m = 0; m < 12; m++) {
+      const doy = Math.round((Date.UTC(D.year, m, 1) - Date.UTC(D.year, 0, 1)) / 864e5);
+      text(MONTHS[m].slice(0, 3), M + P + Math.floor((jan1 + doy) / 7) * step, y + 72 + 7 * step + 26, '#fff', .55);
+    }
+
+    // Jour préféré / commit tardif / mot favori
+    y = 1650;
+    tile(tx(0), y, THIRD, 200, C.lime, C.ink, 'Jour préféré');
+    const day = DAYS[favDay][0].toUpperCase() + DAYS[favDay].slice(1);
+    fit(900, 64, day, THIRD - 2 * P); text(day, tx(0) + P, y + 125, C.ink);
+    font(600, 22); text(ell(`Record : ${D.busiest.count} le ${D.busiest.d}/${D.busiest.m}`, THIRD - 2 * P), tx(0) + P, y + 170, C.ink, .75);
+    const night = L && (L.h < 5 || L.h >= 22);
+    tile(tx(1), y, THIRD, 200, C.panel, '#fff', night ? 'Commit tardif' : 'Premier commit');
+    const tm = night ? hh(L.h, L.mi) : D.first ? `${D.first.d}/${D.first.m}` : '—';
+    font(900, 72); text(tm, tx(1) + P, y + 128, C.lime);
+    font(600, 22); text(night ? `le ${L.d}/${L.m}` : D.first ? `à ${hh(D.first.h, D.first.mi)}` : '', tx(1) + P, y + 170, '#fff', .7);
+    tile(tx(2), y, THIRD, 200, C.cream, C.ink, 'Mot favori');
+    const w0 = D.words[0] ? `« ${D.words[0].w} »` : '—';
+    fit(900, 56, w0, THIRD - 2 * P); text(w0, tx(2) + P, y + 120, C.ink);
+    font(600, 22); text(ell(`${D.words[0] ? '×' + fmt(D.words[0].n) + ' · ' : ''}${fmt(D.fixCount)} correctifs`, THIRD - 2 * P), tx(2) + P, y + 170, C.ink, .75);
+
+    // Pied
+    font(600, 22); text('Généré en local · aucun compte, aucun serveur', M, H - 28, '#fff', .45);
+    font(800, 22); text('gitwrapped', W - M, H - 28, C.lime, .9, 'right');
+    return c;
   }
+
+  let recapPromise = null;
+  const recapBlob = () => recapPromise || (recapPromise = new Promise((r) => drawRecap().toBlob(r, 'image/png')));
+  const fileName = `gitwrapped-${D.year}.png`;
+  const toast = (msg) => { const t = document.getElementById('toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('on'), 1800); };
+
+  function showRecap() {
+    const img = document.getElementById('recap');
+    if (!img.src) recapBlob().then((b) => (img.src = URL.createObjectURL(b)));
+  }
+
+  function download(b) {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(b);
+    a.download = fileName;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    toast('Image enregistrée');
+  }
+
+  const probe = new File([new Blob()], fileName, { type: 'image/png' });
+  const canShare = !!(navigator.canShare && navigator.canShare({ files: [probe] }));
+  const canCopy = !!(navigator.clipboard && window.ClipboardItem);
+  const shareBtn = document.getElementById('share');
+  const copyBtn = document.getElementById('copy');
+  if (canShare) shareBtn.textContent = 'Partager';
+  copyBtn.hidden = !canCopy;
+
+  shareBtn.addEventListener('click', async () => {
+    const b = await recapBlob();
+    if (!canShare) return download(b);
+    try {
+      await navigator.share({ files: [new File([b], fileName, { type: 'image/png' })], title: `Git Wrapped ${D.year}` });
+    } catch (e) {
+      if (e.name !== 'AbortError') download(b);
+    }
+  });
+  copyBtn.addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.write([new ClipboardItem({ 'image/png': recapBlob() })]);
+      toast('Image copiée');
+    } catch {
+      download(await recapBlob());
+    }
+  });
 
   go(0);
   requestAnimationFrame(tick);

@@ -42,6 +42,15 @@ Aperçu avec des données fictives : `npm run demo`, puis ouvre `demo/index.html
 | `--no-open` | N'ouvre pas le navigateur |
 | `--demo` | Données fictives |
 
+## Partager
+
+La dernière slide génère une image de synthèse (1080×1920, format story) avec toutes tes stats : mode de dev, commits, lignes, série record, jours actifs, heure de pointe, top projets, top langages, calendrier de l'année, jour préféré, commit le plus tardif et mot favori.
+
+- **Partager** ouvre le menu de partage natif sur mobile (Instagram, WhatsApp…). Sur ordinateur, le bouton devient **Télécharger**.
+- **Copier** met l'image dans le presse-papier, prête à coller dans Slack, X ou Discord.
+
+L'image est dessinée dans le navigateur : elle ne passe par aucun serveur.
+
 ## Pourquoi tu peux lui faire confiance
 
 - **Aucune dépendance.** Un seul fichier JS (~400 lignes) et un template HTML : tout se lit en dix minutes.
@@ -60,6 +69,6 @@ Limite : seuls les dépôts présents sur ta machine sont vus. Un projet jamais 
 
 ## Les slides
 
-1. Intro · 2. Nombre de commits · 3. Lignes ajoutées / supprimées · 4. Top projets · 5. Top langages · 6. Heure de pointe · 7. Jour préféré et journée record · 8. Plus longue série + calendrier · 9. Mots favoris dans tes messages · 10. Commit le plus tardif · 11. Ton mode de dev (Night Shift, Ship Mode, Hotfix Energy…) · 12. Carte résumé à télécharger en PNG
+1. Intro · 2. Nombre de commits · 3. Lignes ajoutées / supprimées · 4. Top projets · 5. Top langages · 6. Heure de pointe · 7. Jour préféré et journée record · 8. Plus longue série + calendrier · 9. Mots favoris dans tes messages · 10. Commit le plus tardif · 11. Ton mode de dev (Night Shift, Ship Mode, Hotfix Energy…) · 12. Synthèse de toutes tes stats en une image
 
 Navigation : touche à droite / à gauche, appui long pour mettre en pause, flèches du clavier, `P` pour pause.
