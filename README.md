@@ -20,6 +20,8 @@ C'est tout. Il cherche tes dépôts dans ton dossier personnel, retrouve **tous 
 
 Perso, pro, ancienne école, adresse `noreply` de GitHub… Git Wrapped part de ta config git (globale et de chaque dépôt), puis suit les liens : un email utilisé avec ton nom est à toi, un nom utilisé avec un de tes emails aussi, et ainsi de suite. Les identités génériques (`root`, bots, « Your Name »…) sont ignorées, et les commits de tes collègues ne sont pas comptés.
 
+Pas de config git (poste d'école, machine partagée) ? Il part de ton login système, puis des comptes GitHub propriétaires de dépôts où tu as fait au moins la moitié des commits.
+
 La liste des emails retenus s'affiche dans le terminal. Si l'un d'eux n'est pas à toi : `--exclude-email`. S'il en manque un : `--email`.
 
 Pour viser un dossier précis :
@@ -46,6 +48,7 @@ Aperçu avec des données fictives : `npm run demo`, puis ouvre `demo/index.html
 | `--exclude-email x@y.com` | Ignore un email détecté à tort |
 | `--all-authors` | Compte tous les commits, quel que soit l'auteur (dépôts où tu es seul·e) |
 | `--depth 5` | Profondeur de recherche des dépôts |
+| `--github TonPseudo` | Ajoute tes dépôts GitHub (publics, ou privés si `gh` est connecté) |
 | `--hide-repos` | Remplace les noms de dépôts par `projet-secret-N` (pratique avant de partager) |
 | `--out fichier.html` | Où écrire la page |
 | `--json` | Écrit aussi les stats brutes en JSON |
@@ -64,7 +67,7 @@ L'image est dessinée dans le navigateur : elle ne passe par aucun serveur.
 ## Pourquoi tu peux lui faire confiance
 
 - **Aucune dépendance.** Un seul fichier JS (~400 lignes) et un template HTML : tout se lit en dix minutes.
-- **Aucun accès réseau.** Le script n'appelle que `git log` et `git config` en local.
+- **Aucun accès réseau par défaut.** Le script n'appelle que `git log` et `git config` en local. Avec `--github`, il ne fait que lire (liste des dépôts et `git clone`).
 - **Page verrouillée.** Le HTML généré embarque une Content-Security-Policy `default-src 'none'` : le navigateur lui interdit de contacter le moindre serveur (pas de police, pas d'analytics, rien).
 - **Tes messages de commit restent chez toi.** Ils sont dans le fichier généré, sur ton disque, et nulle part ailleurs. Avant de partager la page elle-même, utilise `--hide-repos` ; l'image PNG ne contient que les noms de projets et les stats.
 
@@ -75,7 +78,18 @@ L'image est dessinée dans le navigateur : elle ne passe par aucun serveur.
 - Les lignes de code hors fichiers générés (lockfiles, `dist/`, `node_modules/`, `.min.js`…).
 - L'heure est celle de ton fuseau au moment du commit.
 
-Limite : seuls les dépôts présents sur ta machine sont vus. Un projet jamais cloné ici n'apparaîtra pas — clone-le (ou fais un `git fetch`) avant de lancer.
+Par défaut, seuls les dépôts présents sur ta machine sont vus.
+
+### Tes dépôts GitHub qui ne sont pas sur cette machine
+
+```bash
+npx github:SyanCode/GitWrapped --github TonPseudo
+```
+
+Git Wrapped liste tes dépôts modifiés dans l'année, les clone en lecture seule dans `~/.cache/gitwrapped` (mis à jour aux lancements suivants), puis les ajoute à l'analyse. Aucun compte n'est demandé et rien n'est envoyé.
+
+- Sans rien d'autre : tes dépôts **publics** (API publique de GitHub, 60 requêtes par heure).
+- Si la [CLI `gh`](https://cli.github.com) est déjà connectée sur ta machine : tes dépôts **privés** aussi. Le token reste chez `gh` ; Git Wrapped ne le voit jamais.
 
 ## Les slides
 

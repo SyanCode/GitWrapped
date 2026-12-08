@@ -11,6 +11,7 @@
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
+const https = require('https');
 const { spawnSync } = require('child_process');
 
 // ---------------------------------------------------------------------------
@@ -32,6 +33,8 @@ const HELP = `
     --exclude-email <e> Ignore un email détecté à tort
     --all-authors       Compte tous les commits, quel que soit l'auteur
     --depth <n>         Profondeur de recherche des dépôts (défaut : 5)
+    --github <pseudo>   Récupère aussi tes dépôts GitHub (lecture seule, sans
+                        compte). Privés compris si la CLI gh est connectée.
     --hide-repos        Masque les noms de dépôts (utile avant de partager)
     --out <fichier>     Chemin du fichier HTML généré
     --json              Écrit aussi les stats brutes en JSON
@@ -49,6 +52,7 @@ function parseArgs(argv) {
     excludeEmails: [],
     allAuthors: false,
     depth: 5,
+    github: null,
     hideRepos: false,
     out: null,
     json: false,
@@ -74,6 +78,7 @@ function parseArgs(argv) {
       case '--exclude-email': opts.excludeEmails.push(...next().split(',').map((x) => x.trim()).filter(Boolean)); break;
       case '--all-authors': opts.allAuthors = true; break;
       case '--depth': opts.depth = parseInt(next(), 10); break;
+      case '--github': opts.github = next().replace(/^@/, '').trim(); break;
       case '--hide-repos': opts.hideRepos = true; break;
       case '--out': opts.out = next(); break;
       case '--json': opts.json = true; break;
@@ -166,6 +171,69 @@ function repoDisplayName(dir) {
 }
 
 // ---------------------------------------------------------------------------
+// GitHub (optionnel) : liste tes dépôts et les clone en lecture seule
+// ---------------------------------------------------------------------------
+
+const GH_API = process.env.GITWRAPPED_GITHUB_API || 'https://api.github.com';
+const GH_URL = process.env.GITWRAPPED_GITHUB_URL || 'https://github.com';
+
+function getJSON(url) {
+  return new Promise((resolve, reject) => {
+    (url.startsWith('http:') ? require('http') : https).get(url, { headers: { 'User-Agent': 'gitwrapped', Accept: 'application/vnd.github+json' } }, (res) => {
+      let body = '';
+      res.on('data', (c) => (body += c));
+      res.on('end', () => {
+        if (res.statusCode === 404) return reject(new Error('compte GitHub introuvable'));
+        if (res.statusCode === 403 || res.statusCode === 429) return reject(new Error('limite de GitHub atteinte (60 requêtes par heure sans compte), réessaie plus tard'));
+        if (res.statusCode !== 200) return reject(new Error(`GitHub a répondu ${res.statusCode}`));
+        try { resolve(JSON.parse(body)); } catch (e) { reject(e); }
+      });
+    }).on('error', reject);
+  });
+}
+
+/** Dépôts de l'utilisateur modifiés pendant l'année. */
+async function listGithubRepos(user, year) {
+  const since = Date.UTC(year, 0, 1);
+  // CLI gh déjà connectée sur la machine : privés compris (le token ne sort pas de chez toi).
+  const gh = spawnSync('gh', ['repo', 'list', user, '--limit', '1000', '--json', 'nameWithOwner,pushedAt'], { encoding: 'utf8' });
+  if (!gh.error && gh.status === 0) {
+    try {
+      const list = JSON.parse(gh.stdout);
+      return { via: 'gh', repos: list.filter((r) => Date.parse(r.pushedAt) >= since).map((r) => r.nameWithOwner) };
+    } catch { /* on passe à l'API publique */ }
+  }
+  const repos = [];
+  for (let page = 1; page <= 10; page++) {
+    const list = await getJSON(`${GH_API}/users/${encodeURIComponent(user)}/repos?per_page=100&page=${page}&type=owner&sort=pushed`);
+    for (const r of list) if (Date.parse(r.pushed_at) >= since) repos.push(r.full_name);
+    if (list.length < 100) break;
+  }
+  return { via: 'api', repos };
+}
+
+/** Clone (ou met à jour) chaque dépôt en "bare" dans ~/.cache/gitwrapped. */
+function syncGithubRepos(names, via) {
+  const cache = path.join(process.env.XDG_CACHE_HOME || path.join(os.homedir(), '.cache'), 'gitwrapped');
+  fs.mkdirSync(cache, { recursive: true });
+  const dirs = [];
+  names.forEach((full, i) => {
+    process.stdout.write(`\r  ⬇️   GitHub ${i + 1}/${names.length} : ${full}\x1b[K`);
+    const dir = path.join(cache, full.replace('/', '__') + '.git');
+    if (fs.existsSync(path.join(dir, 'HEAD'))) {
+      git(['fetch', '--quiet', '--prune', 'origin', '+refs/heads/*:refs/heads/*'], dir);
+    } else if (via === 'gh') {
+      spawnSync('gh', ['repo', 'clone', full, dir, '--', '--bare', '--quiet'], { stdio: 'ignore', env: { ...process.env, GIT_TERMINAL_PROMPT: '0' } });
+    } else {
+      git(['clone', '--bare', '--quiet', `${GH_URL}/${full}.git`, dir]);
+    }
+    if (fs.existsSync(path.join(dir, 'HEAD'))) dirs.push(dir);
+  });
+  process.stdout.write(`\r  ⬇️   ${dirs.length} dépôts GitHub à jour (cache : ${cache})\x1b[K\n`);
+  return dirs;
+}
+
+// ---------------------------------------------------------------------------
 // Langages
 // ---------------------------------------------------------------------------
 
@@ -217,11 +285,14 @@ function mine0(emails, counts, byEmail) {
 function collect(opts) {
   const log = (s) => process.stdout.write(s);
   log(`\n  🎁  Git Wrapped ${opts.year}\n`);
-  log(`  🔒  100 % local — aucune connexion, aucun envoi de données\n\n`);
+  log(opts.github
+    ? `  🔒  Aucun compte, aucun envoi : GitHub est seulement lu (clone en lecture seule)\n\n`
+    : `  🔒  100 % local — aucune connexion, aucun envoi de données\n\n`);
   log(`  🔎  Recherche des dépôts dans ${opts.roots.join(', ')} …`);
 
-  const repos = findRepos(opts.roots, opts.depth);
-  log(` ${repos.length} trouvés\n`);
+  const local = findRepos(opts.roots, opts.depth);
+  log(` ${local.length} trouvés\n`);
+  const repos = local.concat(opts.extraRepos || []);
   if (!repos.length) fail("Aucun dépôt git trouvé. Indique un dossier : gitwrapped ~/code");
 
   const since = `${opts.year}-01-01T00:00:00`;
@@ -243,11 +314,13 @@ function collect(opts) {
   const byEmail = new Map(); // email -> Set(noms)
   const byName = new Map(); // nom -> Set(emails)
   const commitsByEmail = new Map();
+  const emailsByRepo = new Map(); // dépôt -> Map(email -> commits)
   let i = 0;
   for (const dir of repos) {
     i++;
     log(`\r  👤  Recherche de tes identités ${i}/${repos.length}\x1b[K`);
     const out = git(['log', '--all', '--no-merges', `--since=${since}`, `--until=${until}`, '--format=%an%x1f%ae'], dir);
+    const here = new Map();
     for (const line of out.split('\n')) {
       const [n, e] = line.split('\x1f');
       if (!e) continue;
@@ -258,61 +331,87 @@ function collect(opts) {
       if (!byName.has(name)) byName.set(name, new Set());
       byName.get(name).add(email);
       commitsByEmail.set(email, (commitsByEmail.get(email) || 0) + 1);
+      here.set(email, (here.get(email) || 0) + 1);
     }
+    emailsByRepo.set(dir, here);
   }
 
-  // Indices en plus de la config git, utiles sur un poste sans config (école,
-  // machine partagée) : ton login système et le propriétaire GitHub de tes dépôts.
-  const hadConfig = seedEmails.size + seedNames.size > 0;
-  const hints = [];
-  try { hints.push(os.userInfo().username.toLowerCase()); } catch { /* pas de login */ }
-  const owners = new Map();
-  for (const r of repos) {
-    const m = /github\.com[:/]+([^/]+)\//i.exec(git(['config', '--get', 'remote.origin.url'], r));
-    if (m) owners.set(m[1].toLowerCase(), (owners.get(m[1].toLowerCase()) || 0) + 1);
-  }
-  const topOwner = [...owners].sort((a, b) => b[1] - a[1])[0];
-  if (topOwner) hints.push(topOwner[0]);
-  const usedHints = [];
-  for (const h of hints) {
-    if (!h || GENERIC_NAME.test(h)) continue;
-    let hit = byName.has(h);
-    seedNames.add(h);
-    for (const e of byEmail.keys()) {
-      const local = e.split('@')[0].replace(/^\d+\+/, '');
-      if (local === h) { seedEmails.add(e); hit = true; }
-    }
-    if (hit) usedHints.push(h);
-  }
+  const NOREPLY = /^(?:\d+\+)?([^@]+)@users\.noreply\.github\.com$/;
+  const localPart = (e) => e.split('@')[0].replace(/^\d+\+/, '');
 
-  let emails = new Set();
-  if (opts.allAuthors) {
-    emails = new Set(byEmail.keys());
-  } else {
-    // Expansion : un email utilisé avec un de tes noms est à toi, un nom utilisé
-    // avec un de tes emails aussi, et ainsi de suite. Les identités génériques
-    // (root, bots, "Your Name"…) ne servent jamais de lien.
-    const names = new Set();
-    const queue = [...[...seedEmails].map((e) => ['e', e]), ...[...seedNames].map((n) => ['n', n])];
+  // Expansion : un email utilisé avec un de tes noms est à toi, un nom utilisé
+  // avec un de tes emails aussi, et ainsi de suite. Les identités génériques
+  // (root, bots, "Your Name"…) ne servent jamais de lien. Un pseudo (login,
+  // compte GitHub) relie aussi les emails qui commencent par ce pseudo.
+  const emails = new Set();
+  const names = new Set();
+  const expand = (seedE, seedN) => {
+    const queue = [...[...seedE].map((e) => ['e', e]), ...[...seedN].map((n) => ['n', n])];
     while (queue.length) {
       const [kind, v] = queue.pop();
       if (kind === 'e') {
         if (emails.has(v) || GENERIC_EMAIL.test(v)) continue;
         emails.add(v);
-        const gh = /^(?:\d+\+)?([^@]+)@users\.noreply\.github\.com$/.exec(v);
+        const gh = NOREPLY.exec(v);
         if (gh) queue.push(['n', gh[1]]);
         for (const n of byEmail.get(v) || []) queue.push(['n', n]);
       } else {
-        if (names.has(v) || GENERIC_NAME.test(v)) continue;
+        if (!v || names.has(v) || GENERIC_NAME.test(v)) continue;
         names.add(v);
         for (const e of byName.get(v) || []) queue.push(['e', e]);
-        // Commits faits depuis github.com : email noreply avec ton pseudo.
-        for (const e of byEmail.keys()) {
-          const gh = /^(?:\d+\+)?([^@]+)@users\.noreply\.github\.com$/.exec(e);
-          if (gh && gh[1] === v) queue.push(['e', e]);
-        }
+        if (!/\s/.test(v)) for (const e of byEmail.keys()) if (localPart(e) === v) queue.push(['e', e]);
       }
     }
+  };
+
+  const hadConfig = seedEmails.size + seedNames.size > 0;
+  let ghHint = null;
+  let login = '';
+  try { login = os.userInfo().username.toLowerCase(); } catch { /* pas de login */ }
+  if (opts.github) seedNames.add(opts.github.toLowerCase());
+
+  const owners = new Map(); // propriétaire GitHub -> dépôts
+  for (const r of repos) {
+    const m = /github\.com[:/]+([^/]+)\//i.exec(git(['config', '--get', 'remote.origin.url'], r));
+    if (!m) continue;
+    const o = m[1].toLowerCase();
+    if (!owners.has(o)) owners.set(o, { handle: m[1], dirs: [] });
+    owners.get(o).dirs.push(r);
+  }
+
+  if (opts.allAuthors) {
+    for (const e of byEmail.keys()) emails.add(e);
+  } else {
+    expand(seedEmails, seedNames);
+    // Poste sans config git (école, machine partagée) : on part du login système.
+    const usedHints = [];
+    if (![...emails].some((e) => commitsByEmail.has(e)) && login) {
+      expand([], [login]);
+      if ([...emails].some((e) => commitsByEmail.has(e))) usedHints.push(login);
+    }
+    // Tes comptes GitHub : les propriétaires des dépôts où tu as fait au moins
+    // la moitié des commits de l'année. Un projet d'un autre où tu as juste
+    // contribué, ou que tu as seulement cloné, ne compte pas.
+    for (let pass = 0; pass < 3; pass++) {
+      const before = emails.size;
+      for (const [o, { dirs }] of owners) {
+        if (names.has(o) || GENERIC_NAME.test(o)) continue;
+        const yours = dirs.some((d) => {
+          let mineN = 0;
+          let all = 0;
+          for (const [e, n] of emailsByRepo.get(d) || []) {
+            all += n;
+            if (emails.has(e)) mineN += n;
+          }
+          return mineN > 0 && mineN * 2 >= all;
+        });
+        if (yours) expand([], [o]);
+      }
+      if (emails.size === before) break;
+    }
+    // Pseudo GitHub à suggérer : un compte dont le nom sert aussi d'auteur de commit.
+    ghHint = ([...owners].find(([o]) => names.has(o) && (byName.has(o) || [...emails].some((e) => localPart(e) === o))) || [])[1]?.handle || null;
+    if (!hadConfig && usedHints.length) log(`\r\x1b[K  💡  Pas d'email dans ta config git : identité devinée depuis ${usedHints.join(', ')}\n`);
   }
   for (const e of opts.excludeEmails) emails.delete(e.toLowerCase());
   log(`\r\x1b[K`);
@@ -323,7 +422,6 @@ function collect(opts) {
       + (top.length ? `    Emails trouvés dans tes dépôts en ${opts.year} :\n${top.map(([e, n]) => `      ${e}  (${n})`).join('\n')}\n\n` : '')
       + `    Relance avec le tien : --email toi@exemple.com`);
   }
-  if (!hadConfig && usedHints.length) log(`  💡  Pas d'email dans ta config git : identité devinée depuis ${usedHints.join(', ')}\n`);
 
   const displayName = git(['config', '--global', 'user.name']).trim()
     || (mine0(emails, commitsByEmail, byEmail) || '');
@@ -392,7 +490,7 @@ function collect(opts) {
     }
   }
   log(`\r  📦  ${commits.length} commits lus dans ${repos.length} dépôts\x1b[K\n`);
-  return { commits, repoCount: repos.length, author: displayName || mine[0] || '' };
+  return { commits, repoCount: repos.length, author: displayName || mine[0] || '', ghHint };
 }
 
 // ---------------------------------------------------------------------------
@@ -606,8 +704,19 @@ function openFile(file) {
   }
 }
 
-function main() {
+async function main() {
   const opts = parseArgs(process.argv.slice(2));
+  if (opts.github && !opts.demo) {
+    process.stdout.write(`\n  🌐  Liste des dépôts GitHub de ${opts.github} …`);
+    let list;
+    try {
+      list = await listGithubRepos(opts.github, opts.year);
+    } catch (e) {
+      fail(`GitHub : ${e.message}`);
+    }
+    process.stdout.write(` ${list.repos.length} modifiés en ${opts.year}${list.via === 'gh' ? ' (privés compris, via gh)' : ' (publics)'}\n`);
+    opts.extraRepos = syncGithubRepos(list.repos, list.via);
+  }
   const raw = opts.demo ? demoData(opts) : collect(opts);
   if (!raw.commits.length) {
     fail(`Aucun commit trouvé pour ${opts.year}. Essaie --email ton@autre-email.com ou --year ${opts.year - 1}`);
@@ -619,9 +728,13 @@ function main() {
 
   process.stdout.write(`\n  ✨  Ton Wrapped est prêt : ${out}\n`);
   process.stdout.write(`      ${stats.totals.commits} commits · ${stats.totals.activeDays} jours actifs · ${stats.repos.length ? stats.repos[0].name : ''}\n\n`);
+  if (!opts.github && raw.ghHint) {
+    process.stdout.write(`  💡  Des projets GitHub qui ne sont pas sur cette machine ? Ajoute-les :\n`);
+    process.stdout.write(`      npx github:SyanCode/GitWrapped --github ${raw.ghHint}\n\n`);
+  }
   if (opts.open) openFile(out);
 }
 
-if (require.main === module) main();
+if (require.main === module) main().catch((e) => fail(e.message));
 
 module.exports = { computeStats, demoData, render };
