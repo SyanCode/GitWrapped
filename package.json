@@ -1,0 +1,14 @@
+{
+  "name": "gitwrapped",
+  "version": "1.0.0",
+  "description": "Ton année de code façon Wrapped — 100 % local, commits privés compris, sans connexion GitHub.",
+  "bin": { "gitwrapped": "bin/gitwrapped.js" },
+  "files": ["bin", "template"],
+  "scripts": {
+    "start": "node bin/gitwrapped.js",
+    "demo": "node bin/gitwrapped.js --demo --out demo/index.html --no-open"
+  },
+  "engines": { "node": ">=16" },
+  "keywords": ["git", "github", "wrapped", "stats", "commits"],
+  "license": "MIT"
+}
