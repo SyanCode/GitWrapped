@@ -88,8 +88,12 @@ npx github:SyanCode/GitWrapped --github TonPseudo
 
 Git Wrapped liste tes dépôts modifiés dans l'année, les clone en lecture seule dans `~/.cache/gitwrapped` (mis à jour aux lancements suivants), puis les ajoute à l'analyse. Aucun compte n'est demandé et rien n'est envoyé.
 
-- Sans rien d'autre : tes dépôts **publics** (API publique de GitHub, 60 requêtes par heure).
-- Si la [CLI `gh`](https://cli.github.com) est déjà connectée sur ta machine : tes dépôts **privés** aussi. Le token reste chez `gh` ; Git Wrapped ne le voit jamais.
+Il fait deux choses :
+
+1. **Le calendrier de contributions de ton profil**, privé compris. C'est ce qui donne le total global, le calendrier, la série record et les jours actifs. Pour que tes dépôts privés y soient comptés, active-le une fois sur ton profil GitHub : au-dessus du calendrier, *Contribution settings* → coche **Private contributions**. GitHub n'expose que des nombres par jour : ni noms de dépôts, ni messages.
+2. **Tes dépôts clonés en lecture seule**, pour le détail (projets, langages, heures, messages) :
+   - sans rien d'autre : tes dépôts **publics** (API publique, 60 requêtes par heure) ;
+   - si la [CLI `gh`](https://cli.github.com) est connectée sur ta machine : **tous** les dépôts auxquels tu as accès, privés, organisations et collaborations compris. Le token reste chez `gh` ; Git Wrapped ne le voit jamais.
 
 ## Les slides
 

@@ -193,18 +193,22 @@ const DATA = /*__GITWRAPPED_DATA__*/null;
       <div class="hint">Touche pour continuer →</div>`,
   });
 
-  // 2. Commits
-  const perActive = T.activeDays ? T.commits / T.activeDays : 0;
+  // 2. Commits (ou contributions GitHub, privées comprises)
+  const GLOBAL = T.contributions != null && T.contributions > T.commits;
+  const mainN = GLOBAL ? T.contributions : T.commits;
+  const perActive = T.activeDays ? mainN / T.activeDays : 0;
   add({
     bg: 'var(--violet)', fg: 'var(--lime)', dur: 6,
     html: `
       ${deco(rings('var(--pink)'), 'width:90cqw;height:90cqw;right:-40cqw;top:-25cqw', 'spin')}
       ${deco(star('var(--lime)', 6), 'width:22cqw;height:22cqw;left:8cqw;bottom:10cqw', 'pop float')}
-      <div class="kicker in" style="--d:.1;color:#fff">Cette année, tu as poussé</div>
-      <div class="big in" style="--d:.25">${count(T.commits)}</div>
-      <div class="title in" style="--d:.4">commits</div>
-      <p class="sub in" style="--d:.8;color:#fff">sur <b>${fmt(T.activeDays)} jours</b> actifs, soit ${perActive.toFixed(1).replace('.', ',')} commits par jour où tu as codé.</p>
-      <p class="small in" style="--d:1;color:#fff;margin-top:4cqw">${fmt(T.reposActive)} projets touchés sur ${fmt(T.reposScanned)} dépôts trouvés.</p>`,
+      <div class="kicker in" style="--d:.1;color:#fff">${GLOBAL ? 'Cette année sur GitHub, privé compris' : 'Cette année, tu as poussé'}</div>
+      <div class="big in" style="--d:.25">${count(mainN)}</div>
+      <div class="title in" style="--d:.4">${GLOBAL ? 'contributions' : 'commits'}</div>
+      <p class="sub in" style="--d:.8;color:#fff">sur <b>${fmt(T.activeDays)} jours</b> actifs, soit ${perActive.toFixed(1).replace('.', ',')} par jour où tu as codé.</p>
+      <p class="small in" style="--d:1;color:#fff;margin-top:4cqw">${GLOBAL
+        ? `Dont ${fmt(T.commits)} commits analysés en détail (projets, langages, heures).`
+        : `${fmt(T.reposActive)} projets touchés sur ${fmt(T.reposScanned)} dépôts trouvés.`}</p>`,
   });
 
   // 3. Lignes
@@ -515,9 +519,9 @@ const DATA = /*__GITWRAPPED_DATA__*/null;
 
     // Commits / lignes
     y = 465;
-    tile(M, y, HALF, 230, C.violet, '#fff', 'Commits');
-    fit(900, 120, fmt(T.commits), HALF - 2 * P); text(fmt(T.commits), M + P, y + 165, C.lime);
-    font(600, 26); text(`${fmt(T.reposActive)} projets · ${perActive.toFixed(1).replace('.', ',')} / jour actif`, M + P, y + 205, '#fff', .85);
+    tile(M, y, HALF, 230, C.violet, '#fff', GLOBAL ? 'Contributions GitHub' : 'Commits');
+    fit(900, 120, fmt(mainN), HALF - 2 * P); text(fmt(mainN), M + P, y + 165, C.lime);
+    font(600, 26); text(ell(GLOBAL ? `privé compris · ${fmt(T.commits)} commits lus` : `${fmt(T.reposActive)} projets · ${perActive.toFixed(1).replace('.', ',')} / jour actif`, HALF - 2 * P), M + P, y + 205, '#fff', .85);
     const x2 = M + HALF + G;
     tile(x2, y, HALF, 230, C.pink, C.ink, 'Lignes de code');
     fit(900, 84, '+' + fmt(T.add), HALF - 2 * P); text('+' + fmt(T.add), x2 + P, y + 135, C.ink);

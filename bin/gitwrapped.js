@@ -196,6 +196,16 @@ function getJSON(url) {
 async function listGithubRepos(user, year) {
   const since = Date.UTC(year, 0, 1);
   // CLI gh déjà connectée sur la machine : privés compris (le token ne sort pas de chez toi).
+  const me = spawnSync('gh', ['api', 'user', '--jq', '.login'], { encoding: 'utf8' });
+  if (!me.error && me.status === 0 && me.stdout.trim().toLowerCase() === user.toLowerCase()) {
+    // Ton propre compte : tous les dépôts auxquels tu as accès (orgas et collaborations comprises).
+    const all = spawnSync('gh', ['api', '--paginate', 'user/repos?affiliation=owner,collaborator,organization_member&per_page=100', '--jq', '.[] | [.full_name, .pushed_at] | @tsv'], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+    if (all.status === 0) {
+      const repos = all.stdout.trim().split('\n').filter(Boolean).map((l) => l.split('\t'))
+        .filter(([, p]) => Date.parse(p) >= since).map(([n]) => n);
+      return { via: 'gh', repos };
+    }
+  }
   const gh = spawnSync('gh', ['repo', 'list', user, '--limit', '1000', '--json', 'nameWithOwner,pushedAt'], { encoding: 'utf8' });
   if (!gh.error && gh.status === 0) {
     try {
@@ -210,6 +220,47 @@ async function listGithubRepos(user, year) {
     if (list.length < 100) break;
   }
   return { via: 'api', repos };
+}
+
+function getText(url) {
+  return new Promise((resolve, reject) => {
+    (url.startsWith('http:') ? require('http') : https).get(url, { headers: { 'User-Agent': 'gitwrapped' } }, (res) => {
+      let body = '';
+      res.on('data', (c) => (body += c));
+      res.on('end', () => (res.statusCode === 200 ? resolve(body) : reject(new Error(`GitHub a répondu ${res.statusCode}`))));
+    }).on('error', reject);
+  });
+}
+
+/**
+ * Calendrier de contributions du profil public : un nombre par jour, dépôts
+ * privés compris si l'option "Private contributions" est activée sur le profil.
+ * Aucun détail (dépôt, message, heure) : juste des totaux.
+ */
+async function fetchContributions(user, year) {
+  const html = await getText(`${GH_URL}/users/${encodeURIComponent(user)}/contributions?from=${year}-01-01&to=${year}-12-31`);
+  const dateById = new Map();
+  for (const m of html.matchAll(/<td\b[^>]*>/g)) {
+    const tag = m[0];
+    const d = /data-date="(\d{4}-\d{2}-\d{2})"/.exec(tag);
+    const id = /\bid="([^"]+)"/.exec(tag);
+    if (d && id) dateById.set(id[1], d[1]);
+  }
+  const perDay = new Array(daysIn(year)).fill(0);
+  let total = 0;
+  let seen = 0;
+  for (const m of html.matchAll(/<tool-tip\b[^>]*\bfor="([^"]+)"[^>]*>([^<]*)<\/tool-tip>/g)) {
+    const date = dateById.get(m[1]);
+    if (!date || +date.slice(0, 4) !== year) continue;
+    seen++;
+    const n = /^\s*(\d[\d,]*)\s+contribution/i.exec(m[2]);
+    const count = n ? parseInt(n[1].replace(/,/g, ''), 10) : 0;
+    const [y, mo, d] = date.split('-').map(Number);
+    perDay[dayOfYear(y, mo, d)] = count;
+    total += count;
+  }
+  if (!seen) throw new Error('format du calendrier GitHub non reconnu');
+  return { perDay, total };
 }
 
 /** Clone (ou met à jour) chaque dépôt en "bare" dans ~/.cache/gitwrapped. */
@@ -552,6 +603,20 @@ function computeStats(raw, opts) {
     if (!first || key < first.key) first = { key, c };
   }
 
+  // Calendrier GitHub : complète les jours avec l'activité vue sur GitHub
+  // (dépôts privés et projets absents de cette machine compris).
+  if (opts.calendar) {
+    opts.calendar.perDay.forEach((n, i) => {
+      if (n > perDay[i]) {
+        const extra = n - perDay[i];
+        const dt = new Date(Date.UTC(year, 0, 1 + i));
+        weekdays[(dt.getUTCDay() + 6) % 7] += extra;
+        months[dt.getUTCMonth()] += extra;
+        perDay[i] = n;
+      }
+    });
+  }
+
   // Séries de jours consécutifs.
   let best = 0;
   let bestEnd = -1;
@@ -618,6 +683,7 @@ function computeStats(raw, opts) {
       activeDays,
       reposScanned: raw.repoCount,
       reposActive: repoList.length,
+      contributions: opts.calendar ? opts.calendar.total : null,
     },
     perDay,
     hours,
@@ -716,9 +782,15 @@ async function main() {
     }
     process.stdout.write(` ${list.repos.length} modifiés en ${opts.year}${list.via === 'gh' ? ' (privés compris, via gh)' : ' (publics)'}\n`);
     opts.extraRepos = syncGithubRepos(list.repos, list.via);
+    try {
+      opts.calendar = await fetchContributions(opts.github, opts.year);
+      process.stdout.write(`  📅  Calendrier GitHub : ${opts.calendar.total} contributions en ${opts.year} (privées comprises si activées sur ton profil)\n`);
+    } catch (e) {
+      process.stdout.write(`  ⚠️   Calendrier GitHub indisponible (${e.message})\n`);
+    }
   }
   const raw = opts.demo ? demoData(opts) : collect(opts);
-  if (!raw.commits.length) {
+  if (!raw.commits.length && !(opts.calendar && opts.calendar.total)) {
     fail(`Aucun commit trouvé pour ${opts.year}. Essaie --email ton@autre-email.com ou --year ${opts.year - 1}`);
   }
   const stats = computeStats(raw, opts);
