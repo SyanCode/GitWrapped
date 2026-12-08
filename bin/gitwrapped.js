@@ -29,6 +29,8 @@ const HELP = `
     --year <aaaa>       Année à analyser (défaut : année en cours)
     --email <a,b,...>   Emails d'auteur en plus de ceux de ta config git
     --name <nom>        Nom d'auteur à reconnaître en plus
+    --exclude-email <e> Ignore un email détecté à tort
+    --all-authors       Compte tous les commits, quel que soit l'auteur
     --depth <n>         Profondeur de recherche des dépôts (défaut : 5)
     --hide-repos        Masque les noms de dépôts (utile avant de partager)
     --out <fichier>     Chemin du fichier HTML généré
@@ -44,6 +46,8 @@ function parseArgs(argv) {
     year: null,
     emails: [],
     names: [],
+    excludeEmails: [],
+    allAuthors: false,
     depth: 5,
     hideRepos: false,
     out: null,
@@ -67,6 +71,8 @@ function parseArgs(argv) {
       case '--year': opts.year = parseInt(next(), 10); break;
       case '--email': opts.emails.push(...next().split(',').map((s) => s.trim()).filter(Boolean)); break;
       case '--name': opts.names.push(next().trim()); break;
+      case '--exclude-email': opts.excludeEmails.push(...next().split(',').map((x) => x.trim()).filter(Boolean)); break;
+      case '--all-authors': opts.allAuthors = true; break;
       case '--depth': opts.depth = parseInt(next(), 10); break;
       case '--hide-repos': opts.hideRepos = true; break;
       case '--out': opts.out = next(); break;
@@ -198,8 +204,14 @@ function langOf(file) {
 // Collecte
 // ---------------------------------------------------------------------------
 
-function escapeRegex(s) {
-  return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const GENERIC_NAME = /^(root|admin|administrator|user|ubuntu|ec2-user|pi|vagrant|unknown|github|git|test|you|your name|.*\[bot\]|github-actions|dependabot|renovate|web-flow)$/;
+const GENERIC_EMAIL = /(^root@|^admin@|@localhost|\.local$|\.localdomain$|\[bot\]|^noreply@github\.com$|^you@example\.com$|^your\.?email@|actions@github\.com$)/;
+
+/** Nom le plus probable : celui associé à ton email le plus utilisé. */
+function mine0(emails, counts, byEmail) {
+  const top = [...emails].sort((a, b) => (counts.get(b) || 0) - (counts.get(a) || 0))[0];
+  const n = top && [...(byEmail.get(top) || [])][0];
+  return n ? n.replace(/\b\w/g, (c) => c.toUpperCase()) : null;
 }
 
 function collect(opts) {
@@ -212,30 +224,92 @@ function collect(opts) {
   log(` ${repos.length} trouvés\n`);
   if (!repos.length) fail("Aucun dépôt git trouvé. Indique un dossier : gitwrapped ~/code");
 
-  // Identités : config globale + config de chaque dépôt + options.
-  const emails = new Set(opts.emails.map((e) => e.toLowerCase()));
-  const names = new Set(opts.names);
-  const gEmail = git(['config', '--global', 'user.email']).trim();
-  const gName = git(['config', '--global', 'user.name']).trim();
-  if (gEmail) emails.add(gEmail.toLowerCase());
-  if (gName) names.add(gName);
-  for (const r of repos) {
-    const e = git(['config', 'user.email'], r).trim();
-    if (e) emails.add(e.toLowerCase());
-  }
-  if (!emails.size && !names.size) {
-    fail('Impossible de savoir qui tu es. Ajoute --email toi@exemple.com');
-  }
-  log(`  👤  Auteur : ${[...names].join(', ') || '—'} <${[...emails].join(', ')}>\n`);
-
   const since = `${opts.year}-01-01T00:00:00`;
   const until = `${opts.year + 1}-01-01T00:00:00`;
-  const authorArgs = [...emails, ...names].map((x) => `--author=${escapeRegex(x)}`);
-  const lowerNames = new Set([...names].map((n) => n.toLowerCase()));
 
+  // Identités de départ : config globale, config de chaque dépôt, options.
+  const seedEmails = new Set(opts.emails.map((e) => e.toLowerCase()));
+  const seedNames = new Set(opts.names.map((n) => n.toLowerCase()));
+  const addSeed = (cwd) => {
+    const e = git(['config', 'user.email'], cwd).trim().toLowerCase();
+    const n = git(['config', 'user.name'], cwd).trim().toLowerCase();
+    if (e) seedEmails.add(e);
+    if (n) seedNames.add(n);
+  };
+  addSeed(os.homedir());
+  for (const r of repos) addSeed(r);
+
+  // Toutes les paires (nom, email) d'auteur de l'année, sur tous les dépôts.
+  const byEmail = new Map(); // email -> Set(noms)
+  const byName = new Map(); // nom -> Set(emails)
+  const commitsByEmail = new Map();
+  let i = 0;
+  for (const dir of repos) {
+    i++;
+    log(`\r  👤  Recherche de tes identités ${i}/${repos.length}\x1b[K`);
+    const out = git(['log', '--all', '--no-merges', `--since=${since}`, `--until=${until}`, '--format=%an%x1f%ae'], dir);
+    for (const line of out.split('\n')) {
+      const [n, e] = line.split('\x1f');
+      if (!e) continue;
+      const name = n.trim().toLowerCase();
+      const email = e.trim().toLowerCase();
+      if (!byEmail.has(email)) byEmail.set(email, new Set());
+      byEmail.get(email).add(name);
+      if (!byName.has(name)) byName.set(name, new Set());
+      byName.get(name).add(email);
+      commitsByEmail.set(email, (commitsByEmail.get(email) || 0) + 1);
+    }
+  }
+
+  let emails = new Set();
+  if (opts.allAuthors) {
+    emails = new Set(byEmail.keys());
+  } else {
+    // Expansion : un email utilisé avec un de tes noms est à toi, un nom utilisé
+    // avec un de tes emails aussi, et ainsi de suite. Les identités génériques
+    // (root, bots, "Your Name"…) ne servent jamais de lien.
+    const names = new Set();
+    const queue = [...[...seedEmails].map((e) => ['e', e]), ...[...seedNames].map((n) => ['n', n])];
+    while (queue.length) {
+      const [kind, v] = queue.pop();
+      if (kind === 'e') {
+        if (emails.has(v) || GENERIC_EMAIL.test(v)) continue;
+        emails.add(v);
+        const gh = /^(?:\d+\+)?([^@]+)@users\.noreply\.github\.com$/.exec(v);
+        if (gh) queue.push(['n', gh[1]]);
+        for (const n of byEmail.get(v) || []) queue.push(['n', n]);
+      } else {
+        if (names.has(v) || GENERIC_NAME.test(v)) continue;
+        names.add(v);
+        for (const e of byName.get(v) || []) queue.push(['e', e]);
+        // Commits faits depuis github.com : email noreply avec ton pseudo.
+        for (const e of byEmail.keys()) {
+          const gh = /^(?:\d+\+)?([^@]+)@users\.noreply\.github\.com$/.exec(e);
+          if (gh && gh[1] === v) queue.push(['e', e]);
+        }
+      }
+    }
+  }
+  for (const e of opts.excludeEmails) emails.delete(e.toLowerCase());
+  log(`\r\x1b[K`);
+  if (!emails.size) fail('Impossible de savoir qui tu es. Ajoute --email toi@exemple.com');
+
+  const displayName = git(['config', '--global', 'user.name']).trim()
+    || (mine0(emails, commitsByEmail, byEmail) || '');
+  const mine = [...emails].filter((e) => commitsByEmail.has(e)).sort((a, b) => commitsByEmail.get(b) - commitsByEmail.get(a));
+  if (opts.allAuthors) {
+    log(`  👥  Tous les auteurs comptés (${byEmail.size} emails)\n`);
+  } else {
+    log(`  👤  ${mine.length} email${mine.length > 1 ? 's' : ''} de commit détecté${mine.length > 1 ? 's' : ''} :\n`);
+    for (const e of mine) log(`        ${e}  (${commitsByEmail.get(e)})\n`);
+    if (!mine.length) log(`        aucun commit en ${opts.year} avec : ${[...emails].join(', ')}\n`);
+  }
+
+  // Filtre côté git pour ne pas lire les stats des autres auteurs (gros dépôts).
+  const authorArgs = opts.allAuthors ? [] : ['--fixed-strings', ...[...emails].map((e) => `--author=<${e}>`)];
   const seen = new Set();
   const commits = [];
-  let i = 0;
+  i = 0;
   for (const dir of repos) {
     i++;
     log(`\r  📦  Lecture des commits ${i}/${repos.length}\x1b[K`);
@@ -255,7 +329,7 @@ function collect(opts) {
       const header = nl < 0 ? chunk : chunk.slice(0, nl);
       const [hash, email, name, iso, subject] = header.split('\x1f');
       if (!hash || seen.has(hash)) continue;
-      if (!emails.has((email || '').toLowerCase()) && !lowerNames.has((name || '').toLowerCase())) continue;
+      if (!opts.allAuthors && !emails.has((email || '').trim().toLowerCase())) continue;
       // Garde la date telle qu'elle a été écrite (heure locale de l'auteur).
       const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(iso || '');
       if (!m || +m[1] !== opts.year) continue;
@@ -287,7 +361,7 @@ function collect(opts) {
     }
   }
   log(`\r  📦  ${commits.length} commits lus dans ${repos.length} dépôts\x1b[K\n`);
-  return { commits, repoCount: repos.length, author: gName || [...names][0] || [...emails][0] };
+  return { commits, repoCount: repos.length, author: displayName || mine[0] || '' };
 }
 
 // ---------------------------------------------------------------------------

@@ -14,7 +14,13 @@ Une seule commande (Node 16+ et git requis) :
 npx github:SyanCode/GitWrapped
 ```
 
-C'est tout. Il cherche tes dépôts dans ton dossier personnel, garde les commits signés avec ton email git, et ouvre `gitwrapped-2026.html`.
+C'est tout. Il cherche tes dépôts dans ton dossier personnel, retrouve **tous tes emails de commit**, et ouvre `gitwrapped-2026.html`.
+
+### Tous tes emails, automatiquement
+
+Perso, pro, ancienne école, adresse `noreply` de GitHub… Git Wrapped part de ta config git (globale et de chaque dépôt), puis suit les liens : un email utilisé avec ton nom est à toi, un nom utilisé avec un de tes emails aussi, et ainsi de suite. Les identités génériques (`root`, bots, « Your Name »…) sont ignorées, et les commits de tes collègues ne sont pas comptés.
+
+La liste des emails retenus s'affiche dans le terminal. Si l'un d'eux n'est pas à toi : `--exclude-email`. S'il en manque un : `--email`.
 
 Pour viser un dossier précis :
 
@@ -36,7 +42,9 @@ Aperçu avec des données fictives : `npm run demo`, puis ouvre `demo/index.html
 | --- | --- |
 | `--year 2025` | Analyse une autre année |
 | `--email a@x.com,b@y.com` | Ajoute des emails d'auteur (ex. ton email pro ou `@users.noreply.github.com`) |
-| `--name "Ton Nom"` | Reconnaît aussi ce nom d'auteur |
+| `--name "Ton Nom"` | Reconnaît aussi ce nom d'auteur (et tous les emails utilisés avec) |
+| `--exclude-email x@y.com` | Ignore un email détecté à tort |
+| `--all-authors` | Compte tous les commits, quel que soit l'auteur (dépôts où tu es seul·e) |
 | `--depth 5` | Profondeur de recherche des dépôts |
 | `--hide-repos` | Remplace les noms de dépôts par `projet-secret-N` (pratique avant de partager) |
 | `--out fichier.html` | Où écrire la page |
@@ -63,7 +71,7 @@ L'image est dessinée dans le navigateur : elle ne passe par aucun serveur.
 ## Ce qui est compté
 
 - Les commits de l'année (hors merges) sur toutes les branches, dédupliqués entre clones.
-- Ceux dont l'email ou le nom d'auteur correspond à ta config git (globale et par dépôt) ou aux options.
+- Ceux faits avec n'importe lequel de tes emails détectés (voir plus haut).
 - Les lignes de code hors fichiers générés (lockfiles, `dist/`, `node_modules/`, `.min.js`…).
 - L'heure est celle de ton fuseau au moment du commit.
 
