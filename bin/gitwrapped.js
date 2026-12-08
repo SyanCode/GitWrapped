@@ -261,6 +261,30 @@ function collect(opts) {
     }
   }
 
+  // Indices en plus de la config git, utiles sur un poste sans config (école,
+  // machine partagée) : ton login système et le propriétaire GitHub de tes dépôts.
+  const hadConfig = seedEmails.size + seedNames.size > 0;
+  const hints = [];
+  try { hints.push(os.userInfo().username.toLowerCase()); } catch { /* pas de login */ }
+  const owners = new Map();
+  for (const r of repos) {
+    const m = /github\.com[:/]+([^/]+)\//i.exec(git(['config', '--get', 'remote.origin.url'], r));
+    if (m) owners.set(m[1].toLowerCase(), (owners.get(m[1].toLowerCase()) || 0) + 1);
+  }
+  const topOwner = [...owners].sort((a, b) => b[1] - a[1])[0];
+  if (topOwner) hints.push(topOwner[0]);
+  const usedHints = [];
+  for (const h of hints) {
+    if (!h || GENERIC_NAME.test(h)) continue;
+    let hit = byName.has(h);
+    seedNames.add(h);
+    for (const e of byEmail.keys()) {
+      const local = e.split('@')[0].replace(/^\d+\+/, '');
+      if (local === h) { seedEmails.add(e); hit = true; }
+    }
+    if (hit) usedHints.push(h);
+  }
+
   let emails = new Set();
   if (opts.allAuthors) {
     emails = new Set(byEmail.keys());
@@ -292,7 +316,14 @@ function collect(opts) {
   }
   for (const e of opts.excludeEmails) emails.delete(e.toLowerCase());
   log(`\r\x1b[K`);
-  if (!emails.size) fail('Impossible de savoir qui tu es. Ajoute --email toi@exemple.com');
+  const found = [...emails].some((e) => commitsByEmail.has(e));
+  if (!opts.allAuthors && !found) {
+    const top = [...commitsByEmail].sort((a, b) => b[1] - a[1]).slice(0, 8);
+    fail(`Impossible de savoir qui tu es (aucun email dans ta config git).\n\n`
+      + (top.length ? `    Emails trouvés dans tes dépôts en ${opts.year} :\n${top.map(([e, n]) => `      ${e}  (${n})`).join('\n')}\n\n` : '')
+      + `    Relance avec le tien : --email toi@exemple.com`);
+  }
+  if (!hadConfig && usedHints.length) log(`  💡  Pas d'email dans ta config git : identité devinée depuis ${usedHints.join(', ')}\n`);
 
   const displayName = git(['config', '--global', 'user.name']).trim()
     || (mine0(emails, commitsByEmail, byEmail) || '');
