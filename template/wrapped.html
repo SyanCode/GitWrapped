@@ -101,6 +101,17 @@
 
   .lock { display: inline-flex; gap: 2cqw; align-items: center; padding: 2.4cqw 4cqw; border-radius: 99px; background: var(--ink); color: var(--lime); font-size: 3.5cqw; font-weight: 700; }
 
+
+  .mode { display: grid; font-weight: 900; letter-spacing: -.06em; line-height: .84; margin-top: 2cqw; }
+  .mode span { white-space: nowrap; }
+  .mode .outline { color: transparent; -webkit-text-stroke: .55cqw var(--c); }
+  .flag { display: inline-block; padding: 1.8cqw 3.6cqw; border-radius: 2cqw; font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 3.8cqw; font-weight: 700; }
+  .marquee { display: flex; width: max-content; font-size: 9cqw; font-weight: 900; letter-spacing: -.04em; opacity: .12; white-space: nowrap; }
+  .slide.active .marquee { animation: marq 22s linear infinite; }
+  .rev .marquee { animation-direction: reverse !important; }
+  @keyframes marq { to { transform: translateX(-50%); } }
+  .paused .marquee { animation-play-state: paused !important; }
+
   /* ---------- Carte finale ---------- */
   .card { border-radius: 5cqw; padding: 6cqw; background: var(--card-bg, var(--violet)); color: var(--card-fg, #fff); display: grid; gap: 5cqw; }
   .card .head { display: flex; justify-content: space-between; align-items: center; font-weight: 900; font-size: 4.4cqw; letter-spacing: -.03em; }
@@ -252,9 +263,9 @@ const DATA = /*__GITWRAPPED_DATA__*/null;
   // 6. Heures
   const peakH = argmax(D.hours);
   const R = D.ratios;
-  let hourTitle = 'Horaires de bureau', hourSub = 'Régulier·e, carré·e. Ton manager t\'adore.';
-  if (R.night > .25) { hourTitle = 'Oiseau de nuit'; hourSub = `${pct(R.night)} de tes commits entre 22 h et 5 h.`; }
-  else if (R.morning > .2) { hourTitle = 'Lève-tôt'; hourSub = `${pct(R.morning)} de tes commits avant 10 h.`; }
+  let hourTitle = 'Business hours', hourSub = 'Rythme régulier, livraisons régulières.';
+  if (R.night > .25) { hourTitle = 'After hours'; hourSub = `${pct(R.night)} de tes commits entre 22 h et 5 h.`; }
+  else if (R.morning > .2) { hourTitle = 'Early bird'; hourSub = `${pct(R.morning)} de tes commits avant 10 h.`; }
   const isNight = peakH >= 20 || peakH < 6;
   const maxH = Math.max(...D.hours, 1);
   add({
@@ -283,7 +294,7 @@ const DATA = /*__GITWRAPPED_DATA__*/null;
       <div class="title in" style="--d:.2;font-size:15cqw">le ${DAYS[favDay]}</div>
       <div class="cols in" style="--d:.4;height:26cqw;gap:2cqw">${D.weekdays.map((n, i) => `<i style="--i:${i * 3}" class="${i === favDay ? 'hi' : ''}" data-h="${Math.max(4, (n / maxW) * 100)}"></i>`).join('')}</div>
       <div class="axis in" style="--d:.4">${DAYS.map((d) => `<span style="flex:1;text-align:center">${d.slice(0, 3)}</span>`).join('')}</div>
-      <p class="sub in" style="--d:.8">Et le <b>${date(D.busiest)}</b>, tu as poussé <b>${fmt(D.busiest.count)} commits</b> en une journée.${D.busiest.count > 20 ? ' Ça va ? Tu veux en parler ?' : ''}</p>`,
+      <p class="sub in" style="--d:.8">Et le <b>${date(D.busiest)}</b>, tu as poussé <b>${fmt(D.busiest.count)} commits</b> en une journée.${D.busiest.count > 20 ? ' Journée record.' : ''}</p>`,
   });
 
   // 8. Série + calendrier
@@ -314,7 +325,7 @@ const DATA = /*__GITWRAPPED_DATA__*/null;
         <div class="kicker in" style="--d:.1">Le mot que tu écris le plus dans tes commits</div>
         <div class="title in" style="--d:.2;font-size:16cqw;word-break:break-word">« ${esc(D.words[0].w)} »</div>
         <div class="chips">${D.words.map((w, i) => `<span class="pop" style="--d:${.4 + i * .1}">${esc(w.w)}<small>×${fmt(w.n)}</small></span>`).join('')}</div>
-        <p class="sub in" style="--d:1">${fmt(D.fixCount)} commits de correction.${D.fixCount > 50 ? ' On ne juge pas.' : ' Propre.'}</p>`,
+        <p class="sub in" style="--d:1">${fmt(D.fixCount)} commits de correction.</p>`,
     });
   }
 
@@ -329,7 +340,7 @@ const DATA = /*__GITWRAPPED_DATA__*/null;
         <div class="big in" style="--d:.2;color:var(--lime)">${hh(L.h, L.mi)}</div>
         <p class="sub in" style="--d:.4">le ${date(L)}${L.repo ? `, sur <b>${esc(L.repo)}</b>` : ''}.</p>
         <div class="quote in" style="--d:.7">$ git commit -m<br>"${esc(L.subject)}"</div>
-        <p class="small in" style="--d:1;margin-top:4cqw">Va dormir.</p>`,
+`,
     });
   } else if (D.first) {
     const F = D.first;
@@ -344,25 +355,32 @@ const DATA = /*__GITWRAPPED_DATA__*/null;
     });
   }
 
-  // 11. Archétype
+  // 11. Mode de dev
   const ARCH = {
-    owl: ['Le Hibou du Terminal', `Quand tout le monde dort, toi tu push. ${pct(R.night)} de tes commits entre 22 h et 5 h.`, '🦉'],
-    bird: ['Le Lève-tôt', `Café, IDE, commit. ${pct(R.morning)} de tes commits avant 10 h.`, '🌅'],
-    weekend: ['Le Guerrier du Week-end', `${pct(R.weekend)} de tes commits le samedi ou le dimanche. Le repos, c'est surfait.`, '⚔️'],
-    fixer: ['Le Pompier', `Tu éteins les incendies : ${fmt(D.fixCount)} commits de correction cette année.`, '🧯'],
-    architect: ['L\'Architecte', 'Tu supprimes presque autant que tu écris. Le meilleur code, c\'est celui qu\'on enlève.', '📐'],
-    polyglot: ['Le Polyglotte', `${R.polyglot} langages utilisés sérieusement cette année. Tu parles couramment le compilateur.`, '🌍'],
-    marathon: ['Le Marathonien', `${D.streak.days} jours de suite sans lâcher le clavier.`, '🏃'],
-    builder: ['Le Bâtisseur', `${fmt(T.add)} lignes ajoutées. Brique après brique, tu construis.`, '🧱'],
+    owl: ['NIGHT', 'SHIFT', `${pct(R.night)} de tes commits entre 22 h et 5 h. La ville dort, ton terminal non.`, 'var(--navy)', 'var(--lime)'],
+    bird: ['EARLY', 'PUSH', `${pct(R.morning)} de tes commits avant 10 h. Premier café, premier commit.`, 'var(--yellow)', 'var(--ink)'],
+    weekend: ['NO DAYS', 'OFF', `${pct(R.weekend)} de tes commits le samedi ou le dimanche.`, 'var(--pink)', 'var(--ink)'],
+    fixer: ['HOTFIX', 'ENERGY', `${fmt(D.fixCount)} correctifs cette année. Quand ça casse, c'est toi qu'on appelle.`, 'var(--orange)', 'var(--ink)'],
+    architect: ['LESS', 'IS MORE', `${fmt(T.del)} lignes supprimées. Ton meilleur code, c'est celui que tu as enlevé.`, 'var(--cream)', 'var(--ink)'],
+    polyglot: ['FULL', 'SPECTRUM', `${R.polyglot} langages au compteur. Aucune stack ne te fait peur.`, 'var(--violet)', 'var(--lime)'],
+    marathon: ['ON A', 'STREAK', `${D.streak.days} jours d'affilée sans couper.`, '#0d1117', '#39d353'],
+    builder: ['SHIP', 'MODE', `+${fmt(T.add)} lignes. Tu construis, tu livres, tu recommences.`, 'var(--lime)', 'var(--ink)'],
   };
-  const [aTitle, aDesc, aIcon] = ARCH[D.archetype] || ARCH.builder;
+  const [a1, a2, aDesc, aBg, aFg] = ARCH[D.archetype] || ARCH.builder;
+  const aTitle = `${a1} ${a2}`;
+  const aSlug = aTitle.toLowerCase().replace(/\s+/g, '-');
+  const band = (txt) => `<div class="marquee"><span>${(txt + ' ✦ ').repeat(8)}</span><span>${(txt + ' ✦ ').repeat(8)}</span></div>`;
   add({
-    bg: 'linear-gradient(160deg, var(--pink) 0%, var(--orange) 55%, var(--yellow) 100%)', fg: 'var(--ink)', dur: 8,
+    bg: aBg, fg: aFg, dur: 8,
     html: `
-      ${deco(rings('rgba(0,0,0,.5)'), 'width:120cqw;height:120cqw;left:-10cqw;top:-30cqw', 'spin')}
-      <div class="kicker in" style="--d:.1">Ton profil de dev ${D.year}</div>
-      <div class="pop" style="--d:.4;font-size:30cqw;line-height:1;margin:2cqw 0">${aIcon}</div>
-      <div class="title in" style="--d:.7;font-size:13cqw">${aTitle}</div>
+      ${deco(band(aTitle), 'left:-10cqw;right:-10cqw;top:15cqh;transform:rotate(-6deg)')}
+      ${deco(band(aTitle), 'left:-10cqw;right:-10cqw;bottom:9cqh;transform:rotate(4deg)', 'rev')}
+      <div class="kicker in" style="--d:.1">Ton mode de dev ${D.year}</div>
+      <div class="mode" style="--c:${aFg};font-size:${Math.min(26, 84 / (0.64 * Math.max(a1.length, a2.length)))}cqw">
+        <span class="in" style="--d:.3">${a1}</span>
+        <span class="in outline" style="--d:.5">${a2}</span>
+      </div>
+      <div class="in" style="--d:.8;margin-top:5cqw"><span class="flag" style="background:${aFg};color:${aBg}">--mode=${aSlug}</span></div>
       <p class="sub in" style="--d:1">${aDesc}</p>`,
   });
 
@@ -381,7 +399,7 @@ const DATA = /*__GITWRAPPED_DATA__*/null;
           <div><h4>Commits</h4><div class="stat">${fmt(T.commits)}</div></div>
           <div><h4>Plus longue série</h4><div class="stat">${fmt(D.streak.days)} j</div></div>
         </div>
-        <div><h4>Profil</h4><div class="stat" style="font-size:7cqw">${aIcon} ${aTitle}</div></div>
+        <div><h4>Mode</h4><div class="stat" style="font-size:8cqw">${aTitle}</div></div>
       </div>
       <div class="actions in" style="--d:.4">
         <button class="btn" id="dl">Télécharger l'image</button>
@@ -518,8 +536,8 @@ const DATA = /*__GITWRAPPED_DATA__*/null;
     stat('Lignes ajoutées', '+' + fmt(T.add), 80, 1360);
     stat('Langage n°1', topLang, 560, 1360);
 
-    font(700, 38); x.globalAlpha = .75; x.fillText('Profil', 80, 1570); x.globalAlpha = 1;
-    x.fillText(shrink(900, 76, `${aIcon} ${aTitle}`, 920), 80, 1660);
+    font(700, 38); x.globalAlpha = .75; x.fillText('Mode', 80, 1570); x.globalAlpha = 1;
+    x.fillStyle = '#c6f432'; x.fillText(shrink(900, 96, aTitle, 820), 80, 1675); x.fillStyle = '#fff';
 
     font(700, 30); x.globalAlpha = .7; x.fillText('Généré en local · aucun compte, aucun serveur', 80, H - 60); x.globalAlpha = 1;
 

@@ -60,6 +60,6 @@ Limite : seuls les dépôts présents sur ta machine sont vus. Un projet jamais 
 
 ## Les slides
 
-1. Intro · 2. Nombre de commits · 3. Lignes ajoutées / supprimées · 4. Top projets · 5. Top langages · 6. Heure de pointe · 7. Jour préféré et journée record · 8. Plus longue série + calendrier · 9. Mots favoris dans tes messages · 10. Commit le plus tardif · 11. Ton profil de dev · 12. Carte résumé à télécharger en PNG
+1. Intro · 2. Nombre de commits · 3. Lignes ajoutées / supprimées · 4. Top projets · 5. Top langages · 6. Heure de pointe · 7. Jour préféré et journée record · 8. Plus longue série + calendrier · 9. Mots favoris dans tes messages · 10. Commit le plus tardif · 11. Ton mode de dev (Night Shift, Ship Mode, Hotfix Energy…) · 12. Carte résumé à télécharger en PNG
 
 Navigation : touche à droite / à gauche, appui long pour mettre en pause, flèches du clavier, `P` pour pause.
