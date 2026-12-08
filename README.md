@@ -1,5 +1,7 @@
 # 🎁 Git Wrapped
 
+<img src="demo/recap-exemple.png" width="320" align="right" alt="Exemple de synthèse">
+
 Ton année de code façon *Wrapped* : commits, projets, langages, heures de pointe, plus longue série, profil de dev… le tout en story animée, avec une image à partager à la fin.
 
 **100 % local.** Pas de connexion GitHub, pas de token, pas de serveur. Le script lit les dépôts git déjà clonés sur ta machine — **privés compris** — et génère une seule page HTML qui s'ouvre dans ton navigateur.
